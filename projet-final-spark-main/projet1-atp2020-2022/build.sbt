@@ -6,6 +6,7 @@ val sparkVersion = "3.5.1"
 libraryDependencies ++= Seq(
   "org.apache.spark" %% "spark-core" % sparkVersion,
   "org.apache.spark" %% "spark-sql" % sparkVersion,
+  "org.apache.spark" %% "spark-graphx" % sparkVersion,
   "io.graphframes" %% "graphframes-spark3" % "0.9.3"
 )
 
