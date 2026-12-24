@@ -5,17 +5,10 @@ import org.apache.spark.ml.regression.RandomForestRegressor
 
 object AirbnbPipeline {
 
-  def main(args: Array[String]): Unit = {
-    val spark = SparkSession.builder()
-      .appName("Airbnb - Pipeline")
-      .master("local[*]")
-      .getOrCreate()
-    spark.sparkContext.setLogLevel("WARN")
-
-    // Données préparées avec le code d'Aya (Q1 et Q2)
-    val raw = AirbnbPreprocessing.load(spark, "data/airbnb-data.csv")
-    val data = AirbnbPreprocessing.preprocess(raw)
-
+  /** Pipeline Q3-Q4 partagé avec la validation croisée (Q6-Q9).
+    * Retourne aussi l'estimateur RF pour construire sa grille de paramètres.
+    */
+  def buildPipeline(): (Pipeline, RandomForestRegressor) = {
     // Q3 - étape 1 : convertir les catégories en index
     val indexer = new StringIndexer()
       .setInputCols(Array("neighbourhood", "room_type"))
@@ -51,6 +44,21 @@ object AirbnbPipeline {
     // Q4 : le pipeline avec toutes les étapes
     val pipeline = new Pipeline()
       .setStages(Array(indexer, imputer, encoder, assembler, rf))
+    (pipeline, rf)
+  }
+
+  def main(args: Array[String]): Unit = {
+    val spark = SparkSession.builder()
+      .appName("Airbnb - Pipeline")
+      .master("local[*]")
+      .getOrCreate()
+    spark.sparkContext.setLogLevel("WARN")
+
+    // Données préparées avec le code d'Aya (Q1 et Q2)
+    val raw = AirbnbPreprocessing.load(spark, "data/airbnb-data.csv")
+    val data = AirbnbPreprocessing.preprocess(raw)
+
+    val (pipeline, _) = buildPipeline()
 
     // Q5 : diviser en 80 % entraînement et 20 % test
     val Array(trainingData, testData) = data.randomSplit(Array(0.8, 0.2), seed = 42)
