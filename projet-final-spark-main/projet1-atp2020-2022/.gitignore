@@ -1,0 +1,11 @@
+target/
+project/target/
+project/project/
+.bsp/
+.idea/
+.metals/
+.vscode/
+spark-warehouse/
+metastore_db/
+output/
+checkpoints/
