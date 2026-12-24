@@ -4,12 +4,19 @@
 
 ## Exécution
 
-Prérequis : Java 17, SBT 1.10.7. Les dépendances Scala 2.12.18, Spark 3.5.1
+Prérequis : Java 11 (configuration IntelliJ existante) ou Java 17, SBT 1.10.7.
+Les dépendances Scala 2.12.18, Spark 3.5.1 (Core, SQL et GraphX)
 et GraphFrames 0.9.3 sont déclarées dans build.sbt.
 
 Depuis ce dossier :
 ```bash
 sbt "runMain ATPWorldTourGraph"
+```
+
+Dans IntelliJ IDEA, sélectionner Java 11 pour le SDK du projet et le JRE SBT,
+puis ouvrir sbt Shell et exécuter :
+```scala
+runMain ATPWorldTourGraph
 ```
 
 Option : fournir un autre dossier de données (CSV non compressés ou .csv.gz).
