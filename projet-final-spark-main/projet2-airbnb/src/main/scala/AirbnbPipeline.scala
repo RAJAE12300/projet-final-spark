@@ -5,9 +5,6 @@ import org.apache.spark.ml.regression.RandomForestRegressor
 
 object AirbnbPipeline {
 
-  /** Pipeline Q3-Q4 partagé avec la validation croisée (Q6-Q9).
-    * Retourne aussi l'estimateur RF pour construire sa grille de paramètres.
-    */
   def buildPipeline(): (Pipeline, RandomForestRegressor) = {
     // Q3 - étape 1 : convertir les catégories en index
     val indexer = new StringIndexer()

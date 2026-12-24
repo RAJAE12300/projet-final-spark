@@ -4,11 +4,6 @@ import org.apache.spark.ml.PipelineModel
 import org.apache.spark.ml.evaluation.RegressionEvaluator
 import org.apache.spark.ml.tuning.{CrossValidator, ParamGridBuilder}
 
-/**
- * Rajae Fdili — Airbnb, questions 6 à 9.
- * Réutilise le prétraitement (Aya) et le pipeline Random Forest (Khadija).
- * La validation et le choix des paramètres utilisent exclusivement les données d'entraînement.
- */
 object AirbnbTask3 {
 
   def main(args: Array[String]): Unit = {
@@ -27,8 +22,6 @@ object AirbnbTask3 {
       val Array(trainingRaw, testRaw) = data.randomSplit(Array(0.8, 0.2), seed)
       val numFolds = 3
 
-      // Q6 : les 3 plis de validation sont construits UNIQUEMENT à partir des 80 %.
-      // Le hash de l'identifiant composite rend l'affectation des annonces reproductible.
       val training = trainingRaw.withColumn("cv_fold",
         pmod(xxhash64(col("id")), lit(numFolds)).cast("int")).cache()
       val test = testRaw.cache()
@@ -40,8 +33,6 @@ object AirbnbTask3 {
       println("Effectifs des plis de validation (le test reste isole) :")
       training.groupBy("cv_fold").count().orderBy("cv_fold").show(numFolds, truncate = false)
 
-      // Q7 : reprendre exactement les mêmes transformations et le même estimateur.
-      // Les transformations sont ajustées à nouveau dans chaque pli, sans fuite de données.
       val (pipeline, rf) = AirbnbPipeline.buildPipeline()
       val paramGrid = new ParamGridBuilder()
         .addGrid(rf.numTrees, Array(20, 40))
@@ -52,8 +43,6 @@ object AirbnbTask3 {
         println(s"${i + 1}. numTrees=${params(rf.numTrees)}, maxDepth=${params(rf.maxDepth)}")
       }
 
-      // Q8 : minimiser la RMSE moyenne des 3 plis, puis réentraîner le meilleur
-      // pipeline sur l'intégralité des données d'entraînement (comportement CrossValidator).
       val evaluator = new RegressionEvaluator()
         .setLabelCol("price")
         .setPredictionCol("prediction")
@@ -78,7 +67,6 @@ object AirbnbTask3 {
       println(f"Meilleurs parametres : numTrees=${bestParams(rf.numTrees)}%d, maxDepth=${bestParams(rf.maxDepth)}%d")
       println(f"Meilleure RMSE moyenne CV : $bestCvRmse%.4f")
 
-      // Q9 : le meilleur modèle a été choisi sans consulter les labels du test.
       val bestModel = cvModel.bestModel.asInstanceOf[PipelineModel]
       val predictions = bestModel.transform(test).cache()
       val rmseTest = evaluator.evaluate(predictions)
@@ -87,7 +75,6 @@ object AirbnbTask3 {
       val r2Test = new RegressionEvaluator().setLabelCol("price")
         .setPredictionCol("prediction").setMetricName("r2").evaluate(predictions)
 
-      // Référence simple : prédire systématiquement le prix moyen du train.
       val trainMean = training.agg(avg("price")).first().getDouble(0)
       val baselineRmse = evaluator.evaluate(test.withColumn("prediction", lit(trainMean)))
 

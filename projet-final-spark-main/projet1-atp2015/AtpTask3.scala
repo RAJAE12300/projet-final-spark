@@ -1,11 +1,6 @@
 import org.apache.spark.graphx._
 import org.apache.spark.sql.SparkSession
 
-/**
- * Rajae Fdili — Tâche 3 : questions 9 à 13 du Final ATP Tour 2015.
- * Même graphe et mêmes classes Player / Match que les tâches 1 et 2.
- * Les arêtes initiales sont orientées du gagnant vers le perdant.
- */
 object AtpTask3 {
 
   def main(args: Array[String]): Unit = {
@@ -16,7 +11,6 @@ object AtpTask3 {
     spark.sparkContext.setLogLevel("ERROR")
 
     try {
-      // Sommets : les joueurs
       val players = spark.sparkContext.parallelize(Seq(
         (1L,  Player("Novak Djokovic", "SRB")),
         (3L,  Player("Roger Federer", "SUI")),
@@ -28,7 +22,6 @@ object AtpTask3 {
         (19L, Player("David Ferrer", "ESP"))
       ))
 
-      // Arêtes : les matchs (du gagnant vers le perdant)
       val matches = spark.sparkContext.parallelize(Seq(
         Edge(1L, 5L, Match("G1", 1, 1)),
         Edge(1L, 7L, Match("G1", 1, 1)),
@@ -47,15 +40,11 @@ object AtpTask3 {
         Edge(1L, 3L, Match("F", 11, 1))
       ))
 
-      // Création du graphe à partir des sommets et des arêtes
       val graph = Graph(players, matches).cache()
-
 
       println("=== ATP Final Tour 2015 : Questions 9 a 13 ===")
       println(s"Sommets : ${graph.vertices.count()} | Matchs : ${graph.edges.count()}")
 
-      // Q9 : normaliser chaque paire car A peut gagner un match et B le suivant.
-      // Chaque arête correspond à un match : on compte les arêtes, pas les points.
       println("\n=== Q9 : Joueurs qui se sont affrontes plusieurs fois ===")
       val names = graph.vertices.map { case (id, p) => (id, p.name) }.collectAsMap()
       val repeatPairs = graph.edges.map { edge =>
@@ -70,8 +59,6 @@ object AtpTask3 {
         println(s"${names(a)} et ${names(b)} ont joue $count fois.")
       }
 
-      // Une arête sortante = victoire ; une arête entrante = défaite.
-      // Envoyer en une passe (1,0) au gagnant et (0,1) au perdant.
       val counts = graph.aggregateMessages[(Int, Int)](
         ctx => {
           ctx.sendToSrc((1, 0))
@@ -80,7 +67,6 @@ object AtpTask3 {
         (a, b) => (a._1 + b._1, a._2 + b._2)
       )
 
-      // leftJoin conserve aussi les sommets sans match / sans victoire / sans défaite.
       val stats = graph.vertices.leftJoin(counts) { (_, player, result) =>
         val (wins, losses) = result.getOrElse((0, 0))
         (player, wins, losses)
@@ -107,8 +93,6 @@ object AtpTask3 {
       println("\n=== Q12 : Joueurs sans defaite ===")
       showPlayers("Aucune defaite :", s => s._3 == 0)
 
-      // Q13 : inverser le graphe pour transmettre l'importance du perdant au gagnant.
-      // PageRank dynamique, tolérance 10^-4, probabilité de téléportation 0.15.
       println("\n=== Q13 : Top 3 PageRank (graphe inverse) ===")
       val rankGraph = graph.reverse.pageRank(0.0001, 0.15)
       val ranking = stats.innerJoin(rankGraph.vertices) { (_, s, rank) =>

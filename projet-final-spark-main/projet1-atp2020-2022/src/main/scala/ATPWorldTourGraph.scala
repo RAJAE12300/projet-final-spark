@@ -4,11 +4,6 @@ import org.apache.spark.sql.functions._
 import org.apache.spark.sql.expressions.Window
 import org.graphframes.GraphFrame
 
-/**
- * Rajae Fdili — Mini-projet I.2, questions 1 et 2.
- * Les arêtes sont orientées du vainqueur vers le perdant.
- * Les fonctions publiques sont réutilisables pour les questions 3 à 8.
- */
 object ATPWorldTourGraph {
 
   private def inputPath(dataDir: String, fileName: String): String = {
@@ -28,7 +23,6 @@ object ATPWorldTourGraph {
       .option("escape", "\"")
       .csv(path)
 
-  // Q1 — DataFrame des joueurs : identifiants texte, attributs pertinents, date typée.
   def loadPlayers(spark: SparkSession, dataDir: String = "data"): DataFrame = {
     val raw = readCsv(spark, inputPath(dataDir, "player_overviews.csv"))
     val selected = raw.select(
@@ -46,7 +40,6 @@ object ATPWorldTourGraph {
       .withColumn("name", trim(concat_ws(" ", col("first_name"), col("last_name"))))
       .withColumn("name", when(length(col("name")) > 0, col("name")).otherwise(col("id")))
 
-    // Une seule ligne par identifiant ; préférer un profil renseigné.
     val order = Window.partitionBy("id").orderBy(
       col("birthdate").isNotNull.desc,
       col("first_name").isNotNull.desc,
@@ -60,7 +53,6 @@ object ATPWorldTourGraph {
       .filter(col("_row") === 1).drop("_row")
   }
 
-  // Q1 — DataFrame des matchs : une arête par match, du gagnant src au perdant dst.
   def loadMatches(spark: SparkSession, dataDir: String = "data"): DataFrame = {
     val raw = readCsv(spark, inputPath(dataDir, "match_scores_2020-2022.csv"))
     raw.select(
@@ -90,8 +82,6 @@ object ATPWorldTourGraph {
       col("tourn_start_year").between(2020, 2022))
   }
 
-  // Q2 — Conserver tous les participants, même en l'absence de fiche joueur.
-  // Les anciens joueurs sans match en 2020–2022 ne sont pas des sommets isolés du graphe.
   def buildGraph(players: DataFrame, matches: DataFrame): GraphFrame = {
     val participants = matches.select(col("src").as("id"))
       .union(matches.select(col("dst").as("id"))).distinct()
