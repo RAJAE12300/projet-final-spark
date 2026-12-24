@@ -1,0 +1,10 @@
+target/
+project/target/
+project/project/
+.bsp/
+.idea/
+.vscode/
+*.class
+*.log
+spark-warehouse/
+metastore_db/
