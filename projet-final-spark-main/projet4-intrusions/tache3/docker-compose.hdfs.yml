@@ -1,0 +1,31 @@
+services:
+  hdfs:
+    image: apache/hadoop:3.3.6
+    container_name: ids-hdfs
+    hostname: localhost
+    user: "0:0"
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -e
+        mkdir -p /hadoop-data/name /hadoop-data/data
+        if [ ! -f /hadoop-data/name/current/VERSION ]; then
+          hdfs namenode -format -nonInteractive
+        fi
+        hdfs namenode &
+        nn=$$!
+        hdfs datanode &
+        dn=$$!
+        trap 'kill "$$nn" "$$dn" 2>/dev/null || true' TERM INT
+        wait -n "$$nn" "$$dn"
+    ports:
+      - "127.0.0.1:8020:8020"
+      - "127.0.0.1:9870:9870"
+      - "127.0.0.1:9866:9866"
+    volumes:
+      - hdfs-data:/hadoop-data
+      - ./core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+
+volumes:
+  hdfs-data:
