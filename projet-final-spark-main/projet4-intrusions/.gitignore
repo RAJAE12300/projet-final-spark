@@ -1,0 +1,8 @@
+data/
+cleaned/
+models/
+target/
+project/target/
+.idea/
+.bsp/
+hs_err_pid*.log
