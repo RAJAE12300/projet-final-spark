@@ -46,6 +46,8 @@ Aucune étiquette réelle n'est utilisée par ces deux jobs.
 
 Prérequis : Docker Desktop démarré, Java 11 ou 17 (pas Java 23), Python 3.10/3.11,
 accès Internet au premier lancement (dépendances et images Docker).
+Python 3.12 a également été utilisé lors de la validation sur Windows, avec
+`setuptools==75.8.0` pour fournir distutils à PySpark ML.
 
 ### 1. Environnement et Kafka
 
@@ -114,6 +116,21 @@ Terminal 3 (adapter le chemin selon le résultat de Get-ChildItem) :
 ```powershell
 python tache2/projet4_tache2/streaming_detection.py --model models/rf_pipeline --classes BENIGN ATTACK --starting-offsets earliest
 ```
+
+Sur Windows, si le chargement des métadonnées du modèle Scala échoue avec
+`Python worker exited unexpectedly`, utiliser le lecteur JVM de MLlib, sans
+modifier le Job 4 :
+
+```powershell
+python -m pip install setuptools==75.8.0
+Remove-Item Env:SPARK_HOME -ErrorAction SilentlyContinue
+python tache3/run_detection.py --model models/rf_pipeline --classes BENIGN ATTACK --label-col is_attack --starting-offsets earliest
+```
+
+Utiliser le même interpréteur Python que pour les dépendances (activer le
+venv ou appeler directement son python.exe). Pour le test fourni par Khadija,
+décompresser test.parquet.zip dans data/ puis passer
+`--data data/test.parquet` au producteur.
 
 Le Job 4 garde son checkpoint local par défaut (`checkpoints/detection`).
 Les Jobs 5 et 6 utilisent leurs propres checkpoints HDFS.
@@ -207,3 +224,36 @@ comptent les messages valides (les doublons potentiels sont signalés dans
 le tableau). Les écritures Kafka et Parquet sont indépendantes et non
 transactionnelles entre elles. Les checkpoints sont durables, mais cette
 installation locale à un seul DataNode n'est pas hautement disponible.
+
+
+## Validation du 26 décembre 2026
+
+Rejeu de 600 flux du jeu de test de Khadija, débit cible de 10 flux/s,
+proportion d'attaques demandée au producteur de 30 %, modèle Random Forest
+binaire, 3 partitions Kafka et fenêtre de 10 s. Le tableau de supervision
+sur l'historique HDFS a affiché les résultats suivants :
+
+| Indicateur | Valeur observée |
+|---|---:|
+| Publications réussies | 600 |
+| Prédictions valides analysées | 600 |
+| BENIGN | 491 |
+| ATTACK | 109 |
+| Part suspecte prédite | 18,17 % |
+| Prédictions invalides | 0 |
+| Doublons potentiels | 0 |
+| Alertes attribuées à la source 172.16.0.1 | 109 |
+
+| Début de fenêtre (UTC) | Total | Normaux | Suspects |
+|---|---:|---:|---:|
+| 06:10:50 | 229 | 183 | 46 |
+| 06:11:00 | 100 | 84 | 16 |
+| 06:11:10 | 100 | 85 | 15 |
+| 06:11:20 | 100 | 82 | 18 |
+| 06:11:30 | 71 | 57 | 14 |
+
+Le débit de rejeu n'était pas parfaitement constant au démarrage, et la
+première fenêtre est plus chargée. La proportion de prédictions ATTACK ne
+mesure pas à elle seule la précision du modèle : elle ne doit pas être
+confondue avec la proportion d'attaques demandée au producteur. La comparaison
+expérimentale de 1, 3 et 6 partitions reste à effectuer.
