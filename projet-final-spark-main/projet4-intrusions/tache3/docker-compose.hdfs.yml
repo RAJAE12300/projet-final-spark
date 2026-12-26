@@ -16,8 +16,13 @@ services:
         nn=$$!
         hdfs datanode &
         dn=$$!
-        trap 'kill "$$nn" "$$dn" 2>/dev/null || true' TERM INT
-        wait -n "$$nn" "$$dn"
+        trap 'exit 0' TERM INT
+        trap 'kill "$nn" "$dn" 2>/dev/null || true' EXIT
+        while kill -0 "$nn" 2>/dev/null && kill -0 "$dn" 2>/dev/null; do
+          sleep 2
+        done
+        echo "NameNode ou DataNode arrete"
+        exit 1
     ports:
       - "127.0.0.1:8020:8020"
       - "127.0.0.1:9870:9870"
